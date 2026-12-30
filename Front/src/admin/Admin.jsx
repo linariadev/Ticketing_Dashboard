@@ -18,6 +18,7 @@ function useData(path) {
   useEffect(() => { load() }, [path])
   return [data, load, error]
 }
+const Pic = ({ e }) => <Poster e={{ ...e, teams: e.teams?.split(',').map(t => { const [name, flag] = t.split(':'); return { name, flag } }), wiki: e.wiki?.split('|') }} />
 const date = d => new Date(d).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
 const Badge = ({ s }) => <span className={'badge ' + s.toLowerCase()}>{s}</span>
 const Modal = ({ children, close }) => <div className="veil" onClick={close}><div className="box" onClick={e => e.stopPropagation()}>{children}<button onClick={close}>Close</button></div></div>
@@ -68,10 +69,10 @@ function Dashboard() {
     <div className="grid">{[['Tickets Sold', d.tickets], ['Active Events', d.activeEvents], ['Users', d.users], ['Revenue', d.revenue.toLocaleString() + ' DH']].map(([k, v]) => <div className="card" key={k}><h2>{v}</h2>{k}</div>)}</div>
     <div className="grid two">
       <section className="card"><h3>Top-Selling Events</h3><button onClick={() => go('/admin/events?sort=sold')}>View all</button>
-        {d.top.map(e => <div className="row" key={e.id}><div className="thumb"><Poster e={e} /></div><span>{e.title}<br />{e.sold} tickets sold</span><b>{Math.round(e.sold * 100 / (d.tickets || 1))}%</b></div>)}</section>
+        {d.top.map(e => <div className="row" key={e.id}><div className="thumb"><Pic e={e} /></div><span>{e.title}<br />{e.sold} tickets sold</span><b>{Math.round(e.sold * 100 / (d.tickets || 1))}%</b></div>)}</section>
       <Donut title="Ticket by Event Type %" data={d.byCategory} />
       <section className="card"><h3>Upcoming Events</h3><button onClick={() => go('/admin/events?status=Upcoming')}>View all</button>
-        <div className="grid">{d.upcoming.map(e => <div key={e.id}><div className="poster"><Poster e={e} /></div><b>{e.title}</b><br />{date(e.startDateTime)}</div>)}</div></section>
+        <div className="grid">{d.upcoming.map(e => <div key={e.id}><div className="poster"><Pic e={e} /></div><b>{e.title}</b><br />{date(e.startDateTime)}</div>)}</div></section>
       <Donut title="Reservation Status" data={d.byStatus} onClick={() => go('/admin/reservations')} />
     </div>
   </>
@@ -100,7 +101,7 @@ function Events() {
       <select value={status} onChange={e => setStatus(e.target.value)}><option value="">All Statuses</option>{['Upcoming', 'Ongoing', 'Completed', 'Cancelled', 'Draft'].map(s => <option key={s}>{s}</option>)}</select></div>
     {msg && <p role="alert">{msg}</p>}
     <div className="card scroll"><table><thead><tr>{['Poster', 'Event', 'Category', 'Date & Time', 'Venue', 'Tickets Sold', 'Capacity', 'Status', 'Actions'].map(h => <th key={h}>{h}</th>)}</tr></thead>
-      <tbody>{shown.map(e => <tr key={e.id}><td><div className="thumb"><Poster e={e} /></div></td><td>{e.title}</td><td>{e.category}</td><td>{date(e.startDateTime)}</td><td>{e.venue}</td><td>{e.sold}</td><td>{e.capacity}</td><td><Badge s={e.status} /></td>
+      <tbody>{shown.map(e => <tr key={e.id}><td><div className="thumb"><Pic e={e} /></div></td><td>{e.title}</td><td>{e.category}</td><td>{date(e.startDateTime)}</td><td>{e.venue}</td><td>{e.sold}</td><td>{e.capacity}</td><td><Badge s={e.status} /></td>
         <td className="row"><button title="View" onClick={() => view(e)}><Eye size={16} /></button><button title="Edit" onClick={() => setModal({ form: e })}><Pencil size={16} /></button><button title="Delete" onClick={() => setModal({ del: e })}><Trash2 size={16} /></button></td></tr>)}</tbody></table></div>
     {modal && <Modal close={() => setModal(null)}>
       {modal.e && <><h3>{modal.e.title}</h3><p>{modal.e.description}</p><p>{modal.e.venue}, {date(modal.e.startDateTime)}</p><p>{modal.e.sold} / {modal.e.capacity} tickets sold</p>{modal.prices.map(p => <p key={p.price}>{p.price} DH: {p.seats} seats</p>)}</>}
