@@ -18,6 +18,7 @@ import Event from './pages/Event'
 import Seats from './pages/Seats'
 import Account, { Confirmation } from './pages/Account'
 import './style.css'
+import Admin from './admin/Admin'
 
 function Shell() {
   const [open, setOpen] = useState(false)
@@ -33,6 +34,7 @@ function Shell() {
     sessionStorage.removeItem('admitted')
     api(`/bookings/admission/${admitted}`, { method: 'DELETE' }).catch(() => {})
   }, [pathname])
+  if (pathname.startsWith('/admin')) return <Admin />
   return <>
     <Header openPrefs={() => setOpen(true)} />
     <main key={pathname + lang + getPref('currency', 'MAD')} className="page"><AppRoutes /></main>

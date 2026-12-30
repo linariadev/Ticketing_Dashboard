@@ -45,6 +45,13 @@ public class Event {
 
     protected Event() {}
 
+    public void update(String title, String description, LocalDateTime start, String category) {
+        this.title = title;
+        this.description = description;
+        this.startDateTime = start;
+        this.category = category;
+    }
+
     public void describe(String category, String city, String layout, String teams, String wiki, BigDecimal basePrice) {
         this.category = category;
         this.city = city;
