@@ -144,6 +144,6 @@ function Reservations() {
     <div className="card scroll"><table><thead><tr>{['Reservation ID', 'User', 'Event', 'Tickets', 'Seats', 'Total Price', 'Date', 'Status', 'Actions'].map(h => <th key={h}>{h}</th>)}</tr></thead>
       <tbody>{shown.map(r => <tr key={r.id}><td>#RES{r.id}</td><td>{r.user}</td><td>{r.event}</td><td>{r.tickets}</td><td>{r.seats.join(', ')}</td><td>{r.total} DH</td><td>{date(r.date)}</td><td><Badge s={r.status} /></td><td><button title="View Details" onClick={() => setOpen(r)}><Eye size={16} /></button></td></tr>)}</tbody></table></div>
     {open && <Modal close={() => setOpen(null)}><h3>#RES{open.id}</h3><p>{open.user}, {open.email}</p><p>{open.event}, {date(open.date)}</p><p>{open.total} DH <Badge s={open.status} /></p>
-      {open.items.map(i => <div className="row" key={i.seat}><span>{i.seat}, {i.price} DH</span>{(i.qr || i.code) && <img alt={'QR ' + i.code} width="90" src={'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' + encodeURIComponent(i.qr || i.code)} />}</div>)}</Modal>}
+      {open.items.map(i => <div className="row" key={i.seat}><span>{i.seat}, {i.price} DH</span>{i.code && <img alt={'QR ' + i.code} width="90" src={'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' + encodeURIComponent(location.origin + '/api/tickets/' + i.code + '/verify')} />}</div>)}</Modal>}
   </>
 }
