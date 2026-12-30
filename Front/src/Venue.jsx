@@ -40,7 +40,7 @@ export default function Venue({ e }) {
       <div className="box"><div className="row top"><h3>{t('Plan d’accès')}</h3><button className="ghost" onClick={() => setSat(!sat)}>{t(sat ? 'Voir le plan des rues' : 'Voir le satellite')}</button></div><iframe title={t('Carte')} loading="lazy" src={`https://www.google.com/maps?q=${encodeURIComponent(`${e.venue}, ${e.city}, Maroc`)}&t=${sat ? 'k' : 'm'}&z=16&output=embed`} /></div>
     </div>
     <div className="two">
-      <Weather city={e.city} date={e.date} />
+      {cities[e.city] && <Weather city={e.city} date={e.date} />}
       <div className="box"><h3>{t('Entrées')}</h3><div className="gates">{Object.keys(gates).map(g => <button key={g} className={g === gate ? 'btn' : 'ghost'} onClick={() => setGate(g)}>{t(g)}</button>)}</div>
         <p><b>{t(gates[gate])}</b></p><p>{t('Ouverture 2 h avant le début.')}</p><ul><li>{t('Billet QR et pièce d’identité')}</li><li>{t('Interdits : bouteilles en verre, fumigènes')}</li><li>{t('Arrivez tôt et préférez les transports ou navettes')}</li></ul><small>{t('Plan et règles fictifs, pour la démo.')}</small></div>
     </div>

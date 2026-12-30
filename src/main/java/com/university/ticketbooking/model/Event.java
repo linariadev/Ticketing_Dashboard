@@ -45,12 +45,20 @@ public class Event {
 
     protected Event() {}
 
-    public void update(String title, String description, LocalDateTime start, String category) {
+    public void update(String title, String description, LocalDateTime start, String category, String city) {
         this.title = title;
         this.description = description;
         this.startDateTime = start;
         this.category = category;
+        this.city = city;
     }
+
+    @jakarta.persistence.Column(columnDefinition = "MEDIUMTEXT")
+    private String photo;
+
+    public String getPhoto() { return photo; }
+
+    public void setPhoto(String photo) { this.photo = photo; }
 
     public void describe(String category, String city, String layout, String teams, String wiki, BigDecimal basePrice) {
         this.category = category;

@@ -19,6 +19,11 @@ function useData(path) {
   return [data, load, error]
 }
 const Pic = ({ e }) => <Poster e={{ ...e, teams: e.teams?.split(',').map(t => { const [name, flag] = t.split(':'); return { name, flag } }), wiki: e.wiki?.split('|') }} />
+const shrink = file => createImageBitmap(file).then(img => {
+  const k = Math.min(1, 900 / img.width), c = Object.assign(document.createElement('canvas'), { width: img.width * k, height: img.height * k })
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height)
+  return c.toDataURL('image/jpeg', 0.8)
+})
 const date = d => new Date(d).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
 const Badge = ({ s }) => <span className={'badge ' + s.toLowerCase()}>{s}</span>
 const Modal = ({ children, close }) => <div className="veil" onClick={close}><div className="box" onClick={e => e.stopPropagation()}>{children}<button onClick={close}>Close</button></div></div>
@@ -87,9 +92,10 @@ function Events() {
   if (params.get('sort') === 'sold') shown.sort((a, b) => b.sold - a.sold)
   const view = e => call(`/admin/events/${e.id}/prices`).then(prices => setModal({ e, prices }), x => setMsg(x.message))
   const remove = e => call(`/admin/events/${e.id}`, 'DELETE').then(() => { setModal(null); load() }, x => { setModal(null); setMsg(x.message) })
-  const save = ev => {
+  const save = async ev => {
     ev.preventDefault()
-    const f = Object.fromEntries(new FormData(ev.target)), id = modal.form.id
+    const { file, ...f } = Object.fromEntries(new FormData(ev.target)), id = modal.form.id
+    if (file.size) f.photo = await shrink(file)
     call('/admin/events' + (id ? '/' + id : ''), id ? 'PUT' : 'POST', f).then(() => { setModal(null); load() }, x => setMsg(x.message))
   }
   const f = modal?.form
@@ -104,11 +110,13 @@ function Events() {
       <tbody>{shown.map(e => <tr key={e.id}><td><div className="thumb"><Pic e={e} /></div></td><td>{e.title}</td><td>{e.category}</td><td>{date(e.startDateTime)}</td><td>{e.venue}</td><td>{e.sold}</td><td>{e.capacity}</td><td><Badge s={e.status} /></td>
         <td className="row"><button title="View" onClick={() => view(e)}><Eye size={16} /></button><button title="Edit" onClick={() => setModal({ form: e })}><Pencil size={16} /></button><button title="Delete" onClick={() => setModal({ del: e })}><Trash2 size={16} /></button></td></tr>)}</tbody></table></div>
     {modal && <Modal close={() => setModal(null)}>
-      {modal.e && <><h3>{modal.e.title}</h3><p>{modal.e.description}</p><p>{modal.e.venue}, {date(modal.e.startDateTime)}</p><p>{modal.e.sold} / {modal.e.capacity} tickets sold</p>{modal.prices.map(p => <p key={p.price}>{p.price} DH: {p.seats} seats</p>)}</>}
+      {modal.e && <><h3>{modal.e.title}</h3><div className="poster"><Pic e={modal.e} /></div><p>{modal.e.description}</p><p>{modal.e.venue}, {date(modal.e.startDateTime)}</p><p>{modal.e.sold} / {modal.e.capacity} tickets sold</p>{modal.prices.map(p => <p key={p.price}>{p.price} DH: {p.seats} seats</p>)}</>}
       {modal.del && <><h3>Delete {modal.del.title}?</h3><button className="main" onClick={() => remove(modal.del)}>Delete</button></>}
       {f && <form onSubmit={save}>
         <input name="title" placeholder="Title" defaultValue={f.title} required /><textarea name="description" placeholder="Description" defaultValue={f.description} />
-        <select name="category" defaultValue={f.category}>{[...new Set([f.category, 'football', 'basketball', 'concert'].filter(Boolean))].map(c => <option key={c}>{c}</option>)}</select>
+        <select name="category" defaultValue={f.category}>{[...new Set([f.category, 'football', 'basket', 'concert'].filter(Boolean))].map(c => <option key={c}>{c}</option>)}</select>
+        <select name="city" defaultValue={f.city || 'Casablanca'}>{['Casablanca', 'Rabat', 'Tanger', 'Marrakech', 'Agadir', 'Fès', 'Benslimane'].map(c => <option key={c}>{c}</option>)}</select>
+        <label>Poster <input name="file" type="file" accept="image/*" /></label>
         <input name="startDateTime" type="datetime-local" defaultValue={f.startDateTime?.slice(0, 16)} required />
         {!f.id && <><select name="roomId" required>{rooms?.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}</select><input name="price" type="number" min="0" placeholder="Price (DH)" required /></>}
         <button className="main">Save event</button></form>}

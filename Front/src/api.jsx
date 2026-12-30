@@ -14,7 +14,7 @@ export async function api(path, { method = 'GET', body, ...options } = {}) {
 }
 
 const toEvent = e => ({
-  id: e.id, title: e.title, date: e.startDateTime, venue: e.roomName, city: e.city || '', category: e.category || 'concert',
+  id: e.id, title: e.title, date: e.startDateTime, venue: e.roomName, city: e.city || '', category: categories[e.category] ? e.category : 'concert', photo: e.photo,
   price: Number(e.price || 0), layout: e.layout,
   teams: e.teams?.split(',').map(t => { const [name, flag] = t.split(':'); return { name, flag } }),
   wiki: e.wiki?.split('|'),

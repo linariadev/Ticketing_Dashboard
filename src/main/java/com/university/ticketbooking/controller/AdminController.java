@@ -33,7 +33,7 @@ public class AdminController {
     }
 
     record Login(String email, String password) {}
-    record EventForm(String title, String description, LocalDateTime startDateTime, Long roomId, BigDecimal price, String category) {}
+    record EventForm(String title, String description, LocalDateTime startDateTime, Long roomId, BigDecimal price, String category, String city, String photo) {}
 
     @PostMapping("/login")
     Map<String, String> login(@RequestBody Login l) {
@@ -69,7 +69,7 @@ public class AdminController {
             return map("id", e.getId(), "title", e.getTitle(), "description", e.getDescription(),
                     "category", Objects.toString(e.getCategory(), "Other"), "startDateTime", e.getStartDateTime(),
                     "venue", e.getRoom().getName(), "roomId", e.getRoom().getId(), "price", e.getBasePrice(),
-                    "city", e.getCity(), "teams", e.getTeams(), "wiki", e.getWiki(), "status", status,
+                    "city", e.getCity(), "photo", e.getPhoto(), "teams", e.getTeams(), "wiki", e.getWiki(), "status", status,
                     "sold", sold.getOrDefault(e.getId(), 0L), "capacity", capacity.getOrDefault(e.getId(), 0L));
         }).toList();
     }
@@ -109,6 +109,7 @@ public class AdminController {
     }
 
     @GetMapping("/events/{id}/prices")
+    @Transactional(readOnly = true)
     List<Map<String, Object>> prices(@RequestHeader("X-Admin-Token") String t, @PathVariable Long id) {
         check(t);
         return em.createQuery("select s.price, count(s) from EventSeat s where s.event.id = :id group by s.price order by s.price", Object[].class)
@@ -120,7 +121,8 @@ public class AdminController {
     void create(@RequestHeader("X-Admin-Token") String t, @RequestBody EventForm f) {
         check(t);
         var e = service.createEvent(f.title(), f.description(), f.startDateTime(), f.roomId(), f.price());
-        e.describe(f.category(), null, null, null, null, f.price());
+        e.describe(f.category(), f.city(), null, null, null, f.price());
+        e.setPhoto(f.photo());
         service.publishEvent(e.getId());
     }
 
@@ -128,7 +130,9 @@ public class AdminController {
     @Transactional
     void update(@RequestHeader("X-Admin-Token") String t, @PathVariable Long id, @RequestBody EventForm f) {
         check(t);
-        service.getById(id).update(f.title(), f.description(), f.startDateTime(), f.category());
+        var e = service.getById(id);
+        e.update(f.title(), f.description(), f.startDateTime(), f.category(), f.city());
+        if (f.photo() != null) e.setPhoto(f.photo());
     }
 
     @DeleteMapping("/events/{id}")
