@@ -135,3 +135,4 @@ form.checkout{margin-top:20px}.account form.checkout{margin:0}.seat.z216{backgro
   main{padding:0!important}
   .epass{box-shadow:none;border:1px solid #ccc}
 }
+.usage{margin:12px 0;padding:14px 20px;text-align:start}.usage .row{margin:0;display:flex;justify-content:space-between;gap:12px}.usage-slots{display:flex;gap:6px;margin:10px 0 6px}.usage-slots i{flex:1;height:10px;border-radius:6px;background:var(--line);transition:background-color .2s}.usage-slots i.on{background:var(--v)}.live{color:var(--ok);font-size:13px}.live::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);margin-inline-end:6px}

@@ -124,6 +124,12 @@ const words = {
   'Temps restant pour payer': ['Time left to pay', 'الوقت المتبقي للدفع'],
   'Temps restant pour choisir vos places': ['Time left to choose your seats', 'الوقت المتبقي لاختيار مقاعدك'],
 
+  // Live usage
+  'Connexion en direct…': ['Connecting live…', 'جارٍ الاتصال المباشر…'],
+  'En direct': ['Live', 'مباشر'],
+  '{active} / {capacity} personnes en réservation': ['{active} / {capacity} people booking', '{active} / {capacity} أشخاص يحجزون'],
+  '{free} place(s) libre(s) · {waiting} en attente': ['{free} spot(s) free · {waiting} waiting', '{free} أماكن شاغرة · {waiting} في الانتظار'],
+
   // Seats & Arena
   'Chargement du plan de salle…': ['Loading seating map…', 'جارٍ تحميل مخطط المقاعد…'],
   'Chargement du stade en 3D…': ['Loading 3D stadium…', 'جارٍ تحميل الملعب ثلاثي الأبعاد…'],

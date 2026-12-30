@@ -56,9 +56,13 @@ Le `Dockerfile` construit le site et l'API dans une seule application.
 
 Erreurs : 400 (donnees invalides), 404 (introuvable), 409 (regle metier violee), 500.
 
+## Temps reel
+
+`WebSocket /api/ws` : occupation (`usage` : admis, en attente, capacite) et changements de places (`seats`).
+
 ## Concurrence
 
-`AdmissionGate` : `Semaphore(50, true)`, expiration apres 5 minutes, les threads HTTP attendent avec `acquire()`.
+`AdmissionGate` : `Semaphore(10, true)`, expiration apres 3 minutes, les threads HTTP attendent avec `acquire()`.
 A l'expiration : reservation en cours annulee (rollback) et utilisateur remis en fin de file.
 `BookingExecutor` : pool de 4 threads (`booking.worker-count`) qui cree les reservations.
 La base verrouille les places (`PESSIMISTIC_WRITE`). Test sur MariaDB : variable `MARIADB_TEST=true`.

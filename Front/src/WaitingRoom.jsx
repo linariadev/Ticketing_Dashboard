@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api, useStore } from './api'
 import { t } from './i18n'
 import Identity from './Identity'
+import { LiveUsage, useLive } from './live'
 
 // File d'attente réelle : le serveur n'admet qu'un nombre limité d'acheteurs à la fois
 export default function WaitingRoom({ children }) {
@@ -11,6 +12,10 @@ export default function WaitingRoom({ children }) {
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
 
+  const check = useRef(() => {})
+  // Dès que l'occupation change, on revérifie son tour
+  useLive(m => { if (m.type === 'usage') check.current() })
+
   useEffect(() => {
     if (!user.id) return
     let live = true, timer
@@ -18,14 +23,19 @@ export default function WaitingRoom({ children }) {
     const handle = status => {
       if (!live) return
       setState(status.state)
-      if (status.state === 'WAITING') timer = setTimeout(() => api(path).then(handle).catch(fail), 2000)
+      clearTimeout(timer)
+      check.current = () => {}
+      if (status.state !== 'WAITING') return
+      const recheck = () => api(path).then(handle).catch(fail)
+      check.current = recheck
+      timer = setTimeout(recheck, 5000) // secours si le WebSocket est coupé
     }
     const fail = e => live && setError(e.message)
     setError('')
     setState('WAITING')
     sessionStorage.setItem('admitted', user.id)
     api(path, { method: 'POST' }).then(handle).catch(fail) // la requête reste ouverte tant qu'il n'y a pas de place
-    return () => { live = false; clearTimeout(timer) }
+    return () => { live = false; clearTimeout(timer); check.current = () => {} }
   }, [user.id, attempt])
 
   if (!user.id) return <Identity title={t('Identifiez-vous pour réserver')} />
@@ -38,6 +48,7 @@ export default function WaitingRoom({ children }) {
     <div className="queue-spinner" />
     <h2>{t('Vous êtes dans la file d’attente')}</h2>
     <p>{t('Ne fermez pas cette page, votre tour arrive.')}</p><br />
+    <LiveUsage />
     <Link className="ghost" to="/events">{t('Quitter la file')}</Link>
   </div>
 }

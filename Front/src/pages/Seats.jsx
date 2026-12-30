@@ -5,6 +5,7 @@ import { api, useStore, formatDate } from '../api'
 import Arena, { stadiumSeats, courtSeats } from '../Arena'
 import TangerStadium from '../TangerStadium'
 import HoldTimer from '../HoldTimer'
+import { LiveUsage, useLive } from '../live'
 
 const MAX = 4 // même limite que le serveur
 const SEAT_HOLD_MS = 90 * 1000 // 1 min 30 sec pour choisir ses places
@@ -27,6 +28,9 @@ export default function Seats() {
     setSelected(ids => ids.filter(id => list.some(s => s.id === id && s.status === 'AVAILABLE')))
   }).catch(x => setError(x.message))
 
+  // Plan rechargé dès qu'une place change, et après une reconnexion
+  useLive(m => { if (e && (m.type === 'open' || (m.type === 'seats' && m.eventId === e.id))) load() })
+
   useEffect(() => {
     if (!e) return
     let timer
@@ -35,7 +39,7 @@ export default function Seats() {
       .then(all => Promise.all(all.filter(r => r.eventId === e.id && r.status === 'PENDING')
         .map(r => api(`/bookings/${r.id}/cancel`, { method: 'POST' }))))
       .catch(() => {})
-      .finally(() => { load(); timer = setInterval(load, 4000) })
+      .finally(() => { load(); timer = setInterval(load, 15000) }) // secours si le WebSocket est coupé
     return () => clearInterval(timer)
   }, [e?.id])
 
@@ -70,6 +74,7 @@ export default function Seats() {
   return <>
     <Link to={`/events/${e.id}`}>{t('← Retour')}</Link>
     <HoldTimer deadline={seatDeadline} duration={SEAT_HOLD_MS} label={t('Temps restant pour choisir vos places')} onExpire={() => navigate(`/events/${e.id}`, { replace: true, state: { expired: true } })} />
+    <LiveUsage />
     <div className={`seats-layout ${is3d ? 'wide' : ''}`}>
       <div><h2>{t('Sélection de vos sièges')}</h2><p><b>{e.title}</b> · {e.venue}, {e.city} · {formatDate(e.date)}</p>
         {is3d ? <TangerStadium taken={taken} onChange={setPicked} />
