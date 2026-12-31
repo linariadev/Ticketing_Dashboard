@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 
 import { dateLocale, t } from './i18n'
+import { useLive } from './live'
 
 export const categories = { football: 'Football', basket: 'Basket', concert: 'Concerts' }
 export const formatDate = d => new Date(d).toLocaleString(dateLocale(), { dateStyle: 'long', timeStyle: 'short' })
@@ -33,7 +34,12 @@ export function StoreProvider({ children }) {
   const [favorites, setFavorites] = useStored('favorites', [])
   const [user, setUser] = useStored('account', { name: '', email: '', city: '' })
 
-  useEffect(() => { api('/events?status=PUBLISHED').then(list => setEvents(list.map(toEvent).sort((a, b) => a.id - b.id))).catch(() => setError(true)) }, [])
+  // Un échec de rechargement garde la liste déjà affichée
+  const loadEvents = () => api('/events?status=PUBLISHED').then(list => { setEvents(list.map(toEvent).sort((a, b) => a.id - b.id)); setError(false) })
+    .catch(() => setEvents(current => { if (!current) setError(true); return current }))
+  useEffect(() => { loadEvents() }, [])
+  // Liste relue quand le serveur signale un changement, et après une reconnexion
+  useLive(m => { if (m.type === 'events' || m.type === 'open') loadEvents() })
   // Le compte enregistré n'existe peut-être plus dans la base
   useEffect(() => {
     if (!user.id) return

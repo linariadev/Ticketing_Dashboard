@@ -62,6 +62,10 @@ public class LiveSocket extends TextWebSocketHandler {
         broadcast("{\"type\":\"seats\",\"eventId\":" + event.eventId() + "}");
     }
 
+    public void eventsChanged() {
+        broadcast("{\"type\":\"events\"}");
+    }
+
     private String usage() {
         return "{\"type\":\"usage\",\"active\":" + gate.activeCount()
                 + ",\"waiting\":" + gate.waitingCount() + ",\"capacity\":" + capacity + "}";

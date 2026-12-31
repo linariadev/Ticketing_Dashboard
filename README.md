@@ -58,7 +58,7 @@ Erreurs : 400 (donnees invalides), 404 (introuvable), 409 (regle metier violee),
 
 ## Temps reel
 
-`WebSocket /api/ws` : occupation (`usage` : admis, en attente, capacite) et changements de places (`seats`).
+`WebSocket /api/ws` : occupation (`usage` : admis, en attente, capacite), changements de places (`seats`) et liste des evenements (`events`, relue toutes les 2 s en base car le dashboard y ecrit directement).
 
 ## Concurrence
 
