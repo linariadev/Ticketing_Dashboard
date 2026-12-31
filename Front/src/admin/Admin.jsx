@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { NavLink, useNavigate, useLocation, useSearchParams } from 'react-router-dom'
 import { LayoutDashboard, CalendarDays, Ticket, LogOut, Eye, Pencil, Trash2 } from 'lucide-react'
 import Poster from '../Poster'
+import { useLive } from '../live'
 import './admin.css'
 
 async function call(path, method = 'GET', body) {
@@ -16,6 +17,8 @@ function useData(path) {
   const [data, setData] = useState(), [error, setError] = useState('')
   const load = () => call(path).then(setData, e => setError(e.message))
   useEffect(() => { load() }, [path])
+  // Recharge après chaque achat ou changement d'événement, et à la reconnexion
+  useLive(m => { if (['seats', 'events', 'open'].includes(m.type)) load() })
   return [data, load, error]
 }
 const Pic = ({ e }) => <Poster e={{ ...e, teams: e.teams?.split(',').map(t => { const [name, flag] = t.split(':'); return { name, flag } }), wiki: e.wiki?.split('|') }} />
