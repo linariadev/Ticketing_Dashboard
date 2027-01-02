@@ -17,7 +17,7 @@
  button{font:600 13px system-ui;padding:6px 11px;border:0;border-radius:7px;background:#fff;color:#0c1b33;cursor:pointer}
  /* barre du bas : bordeaux, liseré doré, un seul bouton permanent */
  #bar{left:0;right:0;bottom:8px;padding:14px 10px;border-radius:16px;background:#2e1116;border:1px solid #c9a13b}
- #sim,#people,#mode{display:none}
+ #people,#mode{display:none}
  canvas{filter:contrast(1.1) saturate(1.06)}
  #tip{position:fixed;display:none;pointer-events:none;padding:5px 9px;border-radius:7px;background:#fff;color:#0c1b33;font-weight:600;font-size:12px}
  /* l'interface reste au-dessus du canvas (son filtre le faisait passer devant) */
@@ -45,7 +45,6 @@
  <button id="home" hidden>Vue globale</button>
  <button id="roofBtn">Masquer le toit</button>
  <button id="mode">Mode jour</button>
- <button id="sim">Simuler des ventes</button>
 </div>
 <script type="module">
 import * as THREE from 'three';
@@ -174,8 +173,6 @@ for (let i = 0; i < 48; i++) {
 }
 // Tous les sièges, espacés de 60 cm, avec une allée entre les blocs
 const COLORS = { AVAILABLE: 0x1d9e75, SELECTED: 0x2f7bff, HELD: 0xf0a81c, SOLD: 0x6b7280 };
-const isTestBlock = (tierName, blockIndex) => tierName === 'Bas' && blockIndex === 0;
-const defaultStatus = label => label.startsWith('Tribune Bas, bloc 1,') ? 'AVAILABLE' : 'SOLD';
 const seats = [];
 for (const tier of TIERS) for (let r = 0; r < tier.rows; r++) {
  const off = tier.off + r * 0.85 + 0.45, y = tier.y + r * tier.rise;
@@ -193,7 +190,7 @@ for (const tier of TIERS) for (let r = 0; r < tier.rows; r++) {
  const dir = line[i + 1].clone().sub(line[i]);
  seats.push({ id: seats.length + 1, pos, angle: Math.atan2(dir.z, -dir.x),
  label: `Tribune ${tier.name}, bloc ${b + 1}, rang ${r + 1}, place ${++number}`,
- status: isTestBlock(tier.name, b) ? 'AVAILABLE' : 'SOLD' });
+ status: 'AVAILABLE' });
  }
 }
 const chairGeo = mergeGeometries([new THREE.BoxGeometry(0.46, 0.08, 0.42).translate(0, 0.42, 0), new THREE.BoxGeometry(0.46, 0.46, 0.07).translate(0, 0.68, 0.22)]);
@@ -275,7 +272,7 @@ let marked = [];
 addEventListener('message', e => {
  if (e.origin !== location.origin || e.source !== parent || e.data.type !== 'taken') return;
  const next = new Map(e.data.taken.map(t => [byLabel.get(t.label), t.status]));
- marked.filter(id => !next.has(id)).forEach(id => setSeatStatus(id, defaultStatus(seats[id - 1].label)));
+ marked.filter(id => !next.has(id)).forEach(id => setSeatStatus(id, 'AVAILABLE'));
  next.forEach((status, id) => id && setSeatStatus(id, status));
  marked = [...next.keys()].filter(Boolean);
 });
@@ -340,7 +337,7 @@ $('back').onclick = () => {
  renderList();
 };
 
-// ---------- Blocs : survol lumineux et zoom au clic ----------
+// ---------- Blocs : info au survol et zoom au clic ----------
 const blocks = new Map();
 for (const seat of seats) {
  const [block, row] = seat.label.match(/\d+/g).map(Number);
@@ -351,33 +348,6 @@ for (const seat of seats) {
 }
 for (const b of blocks.values())
  b.center = b.seats.reduce((sum, x) => sum.add(x.pos), new THREE.Vector3()).divideScalar(b.seats.length);
-const edgeMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.9, 0.4) }); // plus que blanc : halo
-const edge = new THREE.Mesh(new THREE.BufferGeometry(), edgeMat);
-edge.visible = false; edge.frustumCulled = false; scene.add(edge);
-let hovered = null;
-function outline(b) {
- const rows = b.rows, first = rows[0], last = rows[rows.length - 1];
- const loop = [...first, ...rows.slice(1, -1).map(r => r[r.length - 1]), ...[...last].reverse(), ...rows.slice(1, -1).map(r => r[0]).reverse()];
- // chaque point est poussé hors du bloc : dans l'allée sur les côtés, devant et derrière aux extrémités
- const points = loop.map(x => {
- const row = x.block.rows.find(r => r.includes(x)), i = row.indexOf(x);
- const p = x.pos.clone().setY(x.pos.y + 0.45);
- if (i === 0) p.add(x.pos.clone().sub(row[1].pos).setLength(0.55));
- if (i === row.length - 1) p.add(x.pos.clone().sub(row[i - 1].pos).setLength(0.55));
- const out = new THREE.Vector3(Math.sin(x.angle), 0, Math.cos(x.angle));
- if (row === first) p.addScaledVector(out, -0.5);
- if (row === last) p.addScaledVector(out, 0.5);
- return p;
- });
- const curve = new THREE.CatmullRomCurve3(points, true, 'catmullrom', 0.05);
- return new THREE.TubeGeometry(curve, 240, 0.08, 6, true);
-}
-function highlight(b) {
- if (b === hovered) return;
- hovered = b; edge.visible = !!b;
- if (!b) return;
- edge.geometry.dispose(); edge.geometry = outline(b);
-}
 // plus tolérant que seatAt : de loin, la souris tombe souvent entre deux sièges
 function blockUnder(e) {
  ray.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2), camera);
@@ -392,7 +362,7 @@ function blockUnder(e) {
 }
 const HOME = camera.position.clone();
 const FAR = 45; // au-delà, un clic zoome sur le bloc ; en deçà, il choisit un siège
-function hideHover() { highlight(null); $('tip').style.display = 'none'; }
+function hideHover() { $('tip').style.display = 'none'; }
 function travel(position, target) {
  hideHover(); updateDetail(position);
  fly(position, target, 50, () => { controls.target.copy(target); controls.enabled = true; });
@@ -416,7 +386,6 @@ el.addEventListener('pointermove', e => {
  const last = hoverEvent; hoverEvent = null;
  if (!last || pov || flight) return;
  const b = blockUnder(last);
- highlight(b);
  el.style.cursor = b ? 'pointer' : 'grab';
  const tip = $('tip');
  tip.style.display = b ? 'block' : 'none';
@@ -447,9 +416,6 @@ addEventListener('pointerup', e => {
  draw(s); refreshMarkers(); renderList(); $('view').hidden = false;
  });
 $('roofBtn').onclick = e => { roof.visible = !roof.visible; e.target.textContent = roof.visible ? 'Masquer le toit' : 'Afficher le toit'; };
-$('sim').onclick = () => {
- for (let i = 0; i < 1500; i++) setSeatStatus(1 + Math.floor(Math.random() * seats.length), Math.random() < 0.7 ? 'SOLD' : 'HELD');
-};
 console.log(seats.length + ' sièges');
 
 // ---------- Ambiance : halos, projecteurs, flashs ----------

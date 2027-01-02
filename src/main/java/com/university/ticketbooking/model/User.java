@@ -19,6 +19,8 @@ public class User {
     @Column(nullable = false, unique = true)
     private String email;
 
+    private String city;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private UserRole role;
@@ -40,6 +42,13 @@ public class User {
     public Long getId() { return id; }
     public String getName() { return name; }
     public String getEmail() { return email; }
+    public String getCity() { return city; }
+
+    public void updateProfile(String name, String city) {
+        this.name = name;
+        this.city = city;
+    }
+
     public UserRole getRole() { return role; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public List<Reservation> getReservations() { return reservations; }

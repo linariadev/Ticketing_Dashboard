@@ -1,7 +1,7 @@
 import { money, t } from '../i18n'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { api, useStore, formatDate } from '../api'
+import { api, useStore, useLatest, formatDate } from '../api'
 import Arena, { stadiumSeats, courtSeats } from '../Arena'
 import TangerStadium from '../TangerStadium'
 import HoldTimer from '../HoldTimer'
@@ -22,11 +22,16 @@ export default function Seats() {
   const navigate = useNavigate()
   const is3d = e?.layout === 'tanger3d'
 
-  const load = () => api(`/events/${e.id}/seats`).then(list => {
-    // les places 3D ont des codes longs ; les autres plans n'utilisent que les rangées A, B, C…
-    setSeats(is3d ? list : list.filter(s => s.rowLabel.length === 1))
-    setSelected(ids => ids.filter(id => list.some(s => s.id === id && s.status === 'AVAILABLE')))
-  }).catch(x => setError(x.message))
+  const latest = useLatest()
+  const load = () => {
+    const current = latest()
+    return api(`/events/${e.id}/seats`).then(list => {
+      if (!current()) return
+      // les places 3D ont des codes longs ; les autres plans n'utilisent que les rangées A, B, C…
+      setSeats(is3d ? list : list.filter(s => s.rowLabel.length === 1))
+      setSelected(ids => ids.filter(id => list.some(s => s.id === id && s.status === 'AVAILABLE')))
+    }).catch(x => current() && setError(x.message))
+  }
 
   // Plan rechargé dès qu'une place change, et après une reconnexion
   useLive(m => { if (e && (m.type === 'open' || (m.type === 'seats' && m.eventId === e.id))) load() })

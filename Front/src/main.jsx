@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react'
 import Checkout from './pages/Checkout'
 import Resale from './pages/Resale'
 import TicketPage from './pages/Ticket'
+import Login from './pages/Login'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Routes, Route, Link, useNavigate } from 'react-router-dom'
 import { Ticket } from 'lucide-react'
@@ -66,6 +67,7 @@ const AppRoutes = () => <Routes>
       <Route path="/checkout" element={<Checkout />} />
       <Route path="/resale" element={<Resale />} />
       <Route path="/ticket" element={<TicketPage />} />
+      <Route path="/login" element={<Login />} />
       <Route path="/about" element={<About />} />
       <Route path="*" element={<Home />} />
     </Routes>
