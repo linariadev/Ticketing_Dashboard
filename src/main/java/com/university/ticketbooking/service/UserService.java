@@ -27,6 +27,13 @@ public class UserService {
         return userRepository.save(new User(name, email, role == null ? UserRole.USER : role));
     }
 
+    @Transactional
+    public User updateProfile(Long id, String name, String city) {
+        User user = getById(id);
+        user.updateProfile(name, city);
+        return user;
+    }
+
     @Transactional(readOnly = true)
     public User getById(Long id) {
         return userRepository.findById(id)

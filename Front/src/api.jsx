@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useContext, useEffect, useRef, useState } from 'react'
 
 import { dateLocale, t } from './i18n'
 import { useLive } from './live'
@@ -26,38 +26,54 @@ function useStored(key, initial) {
   useEffect(() => localStorage.setItem(key, JSON.stringify(value)), [key, value])
   return [value, set]
 }
+// Plusieurs lectures peuvent se croiser : une réponse partie avant celle déjà affichée est ignorée.
+export function useLatest() {
+  const order = useRef({ sent: 0, shown: 0 })
+  return useRef(() => {
+    const id = ++order.current.sent
+    return () => id > order.current.shown && (order.current.shown = id, true)
+  }).current
+}
+
+const GUEST = { name: '', email: '', city: '' }
+const toUser = u => u ? { id: u.id, name: u.name, email: u.email, city: u.city || '' } : GUEST
+
 const Store = createContext()
 export const useStore = () => useContext(Store)
 export function StoreProvider({ children }) {
   const [events, setEvents] = useState(null)
   const [error, setError] = useState(false)
   const [favorites, setFavorites] = useStored('favorites', [])
-  const [user, setUser] = useStored('account', { name: '', email: '', city: '' })
+  // Le compte connecté vient de la session du serveur ; null tant qu'elle n'est pas lue
+  const [user, setUser] = useState(null)
+  const latestEvents = useLatest()
 
   // Un échec de rechargement garde la liste déjà affichée
-  const loadEvents = () => api('/events?status=PUBLISHED').then(list => { setEvents(list.map(toEvent).sort((a, b) => a.id - b.id)); setError(false) })
-    .catch(() => setEvents(current => { if (!current) setError(true); return current }))
+  const loadEvents = () => {
+    const current = latestEvents()
+    return api('/events?status=PUBLISHED').then(list => { if (current()) { setEvents(list.map(toEvent).sort((a, b) => a.id - b.id)); setError(false) } })
+      .catch(() => setEvents(shown => { if (!shown) setError(true); return shown }))
+  }
   useEffect(() => { loadEvents() }, [])
   // Liste relue quand le serveur signale un changement, et après une reconnexion
   useLive(m => { if (m.type === 'events' || m.type === 'open') loadEvents() })
-  // Le compte enregistré n'existe peut-être plus dans la base
   useEffect(() => {
-    if (!user.id) return
-    api(`/users/${user.id}`).then(u => { if (u.email !== user.email) setUser({ ...user, id: undefined }) })
-      .catch(e => { if (e.status === 404) setUser({ ...user, id: undefined }) })
+    localStorage.removeItem('account') // ancien compte gardé dans le navigateur
+    api('/session').then(u => setUser(toUser(u))).catch(() => setUser(GUEST))
   }, [])
 
-  // Retrouve le compte par e-mail, sinon le crée
-  const login = async (name, email) => {
-    const found = await api(`/users/by-email?email=${encodeURIComponent(email)}`).catch(e => { if (e.status === 404) return null; throw e })
-    const account = found || await api('/users', { method: 'POST', body: { name, email } })
-    setUser(u => ({ ...u, id: account.id, name: account.name, email: account.email }))
+  // Retrouve le compte par e-mail (sinon le crée) et ouvre la session
+  const login = async (name, email) => setUser(toUser(await api('/session', { method: 'POST', body: { name, email } })))
+  const logout = async () => { await api('/session', { method: 'DELETE' }); setUser(GUEST) }
+  const saveProfile = async (name, city) => {
+    try { setUser(toUser(await api('/session', { method: 'PUT', body: { name, city } }))) }
+    catch (x) { if (x.status === 401) setUser(GUEST); throw x }
   }
 
   if (error) return <main>{t('Impossible de charger les événements. Rechargez la page.')}</main>
-  if (!events) return <main>{t('Chargement…')}</main>
+  if (!events || !user) return <main>{t('Chargement…')}</main>
   const flip = set => id => set(list => list.includes(id) ? list.filter(x => x !== id) : [...list, id])
-  return <Store.Provider value={{ events, favorites, toggleFavorite: flip(setFavorites), user, setUser, login }}>{children}</Store.Provider>
+  return <Store.Provider value={{ events, favorites, toggleFavorite: flip(setFavorites), user, login, logout, saveProfile }}>{children}</Store.Provider>
 }
 
 // Réservations confirmées de l'utilisateur, lues dans la base
@@ -65,11 +81,13 @@ export function useBookings() {
   const { user } = useStore()
   const [list, setList] = useState(null)
   const [error, setError] = useState('')
+  const latest = useLatest()
   const load = () => {
-    if (!user.id) return setList([])
+    const current = latest()
+    if (!user.id) return current() && setList([])
     api(`/bookings/user/${user.id}`)
-      .then(all => setList(all.filter(r => r.status === 'CONFIRMED').map(toBooking)))
-      .catch(e => setError(e.message))
+      .then(all => current() && setList(all.filter(r => r.status === 'CONFIRMED').map(toBooking)))
+      .catch(e => current() && setError(e.message))
   }
   useEffect(load, [user.id])
   return { bookings: list, error, reload: load }
@@ -79,10 +97,12 @@ export function useBookings() {
 export function useResaleListings() {
   const [list, setList] = useState(null)
   const [error, setError] = useState('')
+  const latest = useLatest()
   const load = () => {
+    const current = latest()
     api('/bookings/resale')
-      .then(all => setList(all.map(toBooking)))
-      .catch(e => setError(e.message))
+      .then(all => current() && setList(all.map(toBooking)))
+      .catch(e => current() && setError(e.message))
   }
   useEffect(load, [])
   return { listings: list, error, reload: load }
