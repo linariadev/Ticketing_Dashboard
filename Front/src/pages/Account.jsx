@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import { money, t } from '../i18n'
-import { Link, NavLink, useLocation } from 'react-router-dom'
+import { Link, Navigate, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { api, useStore, useBookings, formatDate } from '../api'
-import Identity from '../Identity'
 import { EventList } from '../components'
 import Poster from '../Poster'
 
@@ -15,8 +14,33 @@ export function Confirmation() {
     <Link className="btn" to="/account/reservations">{t('Voir mes réservations')}</Link></div>
 }
 
+function Profile() {
+  const { user, logout, saveProfile } = useStore()
+  const [name, setName] = useState(user.name)
+  const [city, setCity] = useState(user.city)
+  const [message, setMessage] = useState('')
+  const [error, setError] = useState('')
+  const navigate = useNavigate()
+  if (!user.id) return <Navigate to="/login" replace state={{ from: '/account/profile' }} />
+  const save = e => {
+    e.preventDefault(); setMessage(''); setError('')
+    saveProfile(name.trim(), city.trim()).then(() => setMessage(t('Profil enregistré.'))).catch(x => setError(x.message))
+  }
+  const change = () => logout().then(() => navigate('/login')).catch(x => setError(x.message))
+  return <form className="box col checkout" onSubmit={save}>
+    <h2>{t('Compte connecté')}</h2><p>{user.email}</p>
+    <label>{t('Nom')}<input required maxLength={255} value={name} onChange={e => { setName(e.target.value); setMessage('') }} /></label>
+    <label>{t('Ville')}<input maxLength={255} value={city} onChange={e => { setCity(e.target.value); setMessage('') }} /></label>
+    {error && <p className="hold urgent" role="alert">{error}</p>}
+    {message && <p role="status">{message}</p>}
+    <button className="btn">{t('Enregistrer')}</button>
+    <button type="button" className="ghost" onClick={change}>{t('Changer de compte')}</button>
+  </form>
+}
+
 export default function Account({ tab }) {
-  const { events, favorites, user, setUser } = useStore()
+  const { events, favorites, user, logout } = useStore()
+  const navigate = useNavigate()
   const { bookings, error, reload } = useBookings()
   const [failure, setFailure] = useState('')
   const toggleResale = id => {
@@ -53,11 +77,9 @@ export default function Account({ tab }) {
           })}
           <button className="ghost" onClick={() => toggleResale(b.id)}>{t(b.resale ? 'Retirer de la revente' : 'Revendre')}</button>
           <button className="ghost" onClick={() => cancel(b.id)}>{t('Annuler')}</button></div> })}</>}
-      {tab === 'profile' && <div className="col"><h2>{t('Mon profil')}</h2>
-        <Identity key={user.id} title={t(user.id ? 'Compte connecté' : 'Se connecter')} action={t(user.id ? 'Changer de compte' : 'Se connecter')} />
-        <label>{t('Ville')}<input value={user.city} onChange={ev => setUser({ ...user, city: ev.target.value })} /></label></div>}
+      {tab === 'profile' && <div className="col"><h2>{t('Mon profil')}</h2><Profile key={user.id} /></div>}
       {tab === 'favorites' && <><h2>{t('Mes favoris')}</h2><EventList items={events.filter(e => favorites.includes(e.id))} empty={t('Aucun favori pour le moment.')} /></>}
-      {tab === 'settings' && <div className="col"><h2>{t('Paramètres')}</h2><button className="ghost" onClick={() => { localStorage.clear(); sessionStorage.clear(); location.reload() }}>{t('Me déconnecter et effacer mes données locales')}</button></div>}
+      {tab === 'settings' && <div className="col"><h2>{t('Paramètres')}</h2><button className="ghost" onClick={() => logout().catch(() => {}).then(() => { localStorage.clear(); sessionStorage.clear(); navigate('/login'); location.reload() })}>{t('Me déconnecter et effacer mes données locales')}</button></div>}
     </section>
   </div>
 }

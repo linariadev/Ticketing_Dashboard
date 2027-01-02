@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useStore } from './api'
 import { t } from './i18n'
 
-export default function Identity({ title = t('Vos informations'), action = t('Continuer') }) {
+export default function Identity({ title = t('Vos informations'), action = t('Continuer'), onDone }) {
   const { user, login } = useStore()
   const [name, setName] = useState(user.name)
   const [email, setEmail] = useState(user.email)
@@ -10,7 +10,7 @@ export default function Identity({ title = t('Vos informations'), action = t('Co
   const submit = e => {
     e.preventDefault()
     setError('')
-    login(name.trim(), email.trim().toLowerCase()).catch(x => setError(x.message))
+    login(name.trim(), email.trim().toLowerCase()).then(onDone).catch(x => setError(x.message))
   }
   return <form className="box col checkout" onSubmit={submit}>
     <h2>{title}</h2>

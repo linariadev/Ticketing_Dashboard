@@ -185,6 +185,8 @@ const words = {
   'Compte connecté': ['Signed-in account', 'الحساب المتصل'],
   'Se connecter': ['Sign in', 'تسجيل الدخول'],
   'Changer de compte': ['Switch account', 'تبديل الحساب'],
+  'Enregistrer': ['Save', 'حفظ'],
+  'Profil enregistré.': ['Profile saved.', 'تم حفظ الملف الشخصي.'],
   'Aucun favori pour le moment.': ['No favorites yet.', 'لا توجد مفضلات حالياً.'],
   'Me déconnecter et effacer mes données locales': ['Sign out and clear local data', 'تسجيل الخروج ومسح البيانات المحلية'],
 
